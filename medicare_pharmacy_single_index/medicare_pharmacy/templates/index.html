@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page == 'home' %}MediCare | Home
+{% elif page == 'medicines' %}MediCare | Medicines
+{% elif page == 'login' %}MediCare | Logic
+{% elif page == 'register' %}MediCare | Register
+{% elif page == 'cart' %}Cart | MediCare
+{% elif page == 'checkout' %}Checkout | MediCare
+{% elif page == 'orders' %}My Orders | MediCare
+{% elif page == 'prescription' %}Prescription | MediCare
+{% elif page.startswith('admin_') %}MediCare Admin
+{% else %}MediCare Pharmacy{% endif %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script defer src="{{ url_for('static', filename='js/main.js')}}"></script>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<header class="topbar">
+<a class="brand" href="{{ url_for('index') }}">MediCare<span>+</span></a>
+<button class="menu-toggle" aria-label="Toggle menu">☰</button>
+
+<nav class="nav-links">
+<a href="{{ url_for('index') }}">Home</a>
+<a href="{{ url_for('medicines') }}">Medicines</a>
+
+{% if current_user %}
+<a href="{{ url_for('cart') }}">Cart</a>
+<a href="{{ url_for('prescription') }}">Prescription</a>
+<a href="{{ url_for('my_orders') }}">My Orders</a>
+
+{% if current_user.role == 'admin' %}
+<a href="{{ url_for('admin_dashboard') }}">Admin</a>
+{% endif %}
+
+<span class="welcome">Hi, {{ current_user.name }}</span>
+<a href="{{ url_for('logout') }}">Logout</a>
+
+{% else %}
+<a href="{{ url_for('login') }}">Login</a>
+<a class="nav-cta" href="{{ url_for('register') }}">Register</a>
+{% endif %}
+</nav>
+</header>
+
+<main class="container">
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category, message in messages %}
+<div class="alert {{ category }}">{{ message }}</div>
+{% endfor %}
+{% endif %}
+{% endwith %}
+
+{% block content %}
+
+{% if page == 'home' %}
+
+<section class="hero">
+<div>
+<p class="eyebrow">YOUR HEALTH, OUR PRIORITY</p>
+<h1>Healthcare essentials,<br>
+<span>delivered simply.</span>
+</h1>
+<p>Search medicines, upload prescriptions and keep track of your orders in one place.</p>
+<a class="btn" href="{{ url_for('medicines') }}">Browse medicines</a>
+</div>
+
+<div class="hero-art">
+<div class="cross">+</div>
+<div class="hero-note">Trusted care<br>
+<b>Made simpler</b>
+</div>
+</div>
+</section>
+
+<div class="section-heading">
+<div>
+<p class="eyebrow">SHOP BY NEED</p>
+<h2>Popular medicines</h2>
+</div>
+<a href="{{ url_for('medicines') }}">View all →</a>
+</div>
+
+<div class="product-grid">
+{% for m in medicines %}
+<article class="product-card">
+<div class="product-icon">
+    {% if m.image %}
+<img src="{{ url_for('static', filename='images/products/' + m.image) }}"
+     alt="{{ m.name }}" width="150">
+{% else %}
+<p>No image available</p>
+{% endif %}
+</div>
+<span class="category">{{ m.category or 'Healthcare' }}</span>
+<h3>{{ m.name }}</h3>
+<p>{{ m.description }}</p>
+
+<div class="product-bottom">
+<strong>₹{{ '%.2f'|format(m.price) }}</strong>
+<span>{{ m.stock }} in stock</span>
+</div>
+
+<form method="post" action="{{ url_for('add_to_cart', medicine_id=m.id) }}">
+<button class="btn btn-small" {% if m.stock == 0 %}disabled{% endif %}>Add to cart</button>
+</form>
+</article>
+{% else %}
+<p>No medicines added yet.</p>
+{% endfor %}
+</div>
+
+<div class="info-strip">
+<div>
+<b>Prescription support</b>
+<span>Upload a prescription for pharmacist review.</span>
+</div>
+<div>
+<b>Order tracking</b>
+<span>Follow order progress from your account.</span>
+</div>
+<div>
+<b>Secure account</b>
+<span>Your account is protected with password hashing.</span>
+</div>
+</div>
+
+{% elif page == 'medicines' %}
+
+<div class="page-heading">
+<p class="eyebrow">MEDICINE CATALOGUE</p>
+<h1>Find your medicine</h1>
+<p>Search the catalogue or filter by category.</p>
+</div>
+
+<form class="searchbar" method="get">
+<input name="q" value="{{ q }}" placeholder="Search medicines...">
+<select name="category">
+<option value="">All categories</option>
+{% for c in categories %}
+<option value="{{ c.id }}" {% if selected_category == c.id|string %}selected{% endif %}>
+{{ c.name }}
+</option>
+{% endfor %}
+</select>
+<button class="btn">Search</button>
+</form>
+
+<div class="product-grid">
+{% for m in medicines %}
+<article class="product-card">
+<div class="product-icon">✚</div>
+<span class="category">{{ m.category or 'Healthcare' }}</span>
+<h3>{{ m.name }}</h3>
+<p>{{ m.description }}</p>
+
+{% if m.requires_prescription %}
+<span class="rx-tag">Prescription required</span>
+{% endif %}
+
+<div class="product-bottom">
+<strong>₹{{ '%.2f'|format(m.price) }}</strong>
+<span>{{ m.stock }} in stock</span>
+</div>
+
+<form method="post" action="{{ url_for('add_to_cart', medicine_id=m.id) }}">
+<label>Qty
+<input class="qty-input" type="number" name="quantity" min="1" max="20" value="1">
+</label>
+<button class="btn btn-small" {% if m.stock == 0 %}disabled{% endif %}>Add to cart</button>
+</form>
+</article>
+{% else %}
+<p>No matching medicines found.</p>
+{% endfor %}
+</div>
+
+{% elif page == 'register' %}
+
+<div class="auth-card">
+<p class="eyebrow">CREATE YOUR ACCOUNT</p>
+<h1>Register</h1>
+
+<form method="post" class="stack-form">
+<label>Full name
+<input name="name" required maxlength="100">
+</label>
+
+<label>Email
+<input type="email" name="email" required>
+</label>
+
+<label>Password
+<input type="password" name="password" minlength="8" required>
+</label>
+
+<button class="btn">Create account</button>
+</form>
+
+<p>Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+
+{% elif page == 'login' %}
+
+<div class="auth-card">
+<p class="eyebrow">WELCOME BACK</p>
+<h1>Login</h1>
+
+<form method="post" class="stack-form">
+<label>Email
+<input type="email" name="email" required autocomplete="email">
+</label>
+
+<label>Password
+<input type="password" name="password" required autocomplete="current-password">
+</label>
+
+<button class="btn">Login</button>
+</form>
+
+<p>New to MediCare? <a href="{{ url_for('register') }}">Create an account</a></p>
+</div>
+
+{% elif page == 'cart' %}
+
+<div class="page-heading">
+<p class="eyebrow">YOUR SELECTION</p>
+<h1>Shopping cart</h1>
+</div>
+
+{% if items %}
+<form method="post" action="{{ url_for('update_cart') }}">
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Price</th>
+<th>Quantity</th>
+<th>Total</th>
+</tr>
+</thead>
+
+<tbody>
+{% for item in items %}
+<tr>
+<td>{{ item.medicine.name }}</td>
+<td>₹{{ '%.2f'|format(item.medicine.price) }}</td>
+<td>
+<input class="qty-input" type="number" min="0" max="20" name="qty_{{ item.medicine.id }}" value="{{ item.quantity }}">
+</td>
+<td>₹{{ '%.2f'|format(item.line_total) }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<button class="btn btn-outline">Update cart</button>
+</form>
+
+<div class="cart-total">
+<h2>Total: ₹{{ '%.2f'|format(total) }}</h2>
+<a class="btn" href="{{ url_for('checkout') }}">Proceed to checkout</a>
+</div>
+
+{% else %}
+<div class="empty-state">
+<h2>Your cart is empty</h2>
+<a class="btn" href="{{ url_for('medicines') }}">Browse medicines</a>
+</div>
+{% endif %}
+
+{% elif page == 'checkout' %}
+
+
+
+
+
+
+
+
+<div class="page-heading">
+    <p class="eyebrow">FINAL STEP</p>
+    <h1>Checkout</h1>
+</div>
+
+<div class="checkout-layout">
+    <section class="panel">
+        <h2>Delivery details</h2>
+
+        <form method="post" class="stack-form" id="locationForm">
+            <label>House / Flat number
+                <input id="house" type="text" required>
+            </label>
+
+            <label>Street
+                <input id="street" type="text" required>
+            </label>
+
+            <label>Area
+                <input id="area" type="text" required>
+            </label>
+
+            <label>City
+                <input id="city" type="text" required>
+            </label>
+
+            <label>Pincode
+                <input id="pincode" type="text" inputmode="numeric" required
+                       pattern="[0-9]{6}" maxlength="6">
+            </label>
+
+            <label>Phone number
+                <input name="phone" type="tel" required pattern="[0-9+\(\) \-]{8,20}">
+            </label>
+
+            <label>Payment method
+                <select name="payment_method">
+                    <option value="COD">Cash on Delivery</option>
+                    <option value="Demo Online Payment">Online Payment</option>
+                </select>
+            </label>
+
+            <!-- Filled in by checkout.js -->
+            <input type="hidden" id="address" name="address">
+            <input type="hidden" id="latitude" name="latitude">
+            <input type="hidden" id="longitude" name="longitude">
+
+            <div class="location-section">
+                <h2>Delivery Location</h2>
+
+                <button type="button" id="gpsButton">Use My Current Location</button>
+                <p id="locationStatus"></p>
+
+                <h3>Select Location on Map</h3>
+                <div id="map" style="height:350px; width:100%;"></div>
+            </div>
+
+            <button type="submit" class="btn">Place order</button>
+        </form>
+    </section>
+</div>
+
+<!-- Leaflet must load before checkout.js -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="{{ url_for('static', filename='js/checkout.js') }}"></script>
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+{% if needs_rx %}
+<p class="hint">This cart includes prescription medicine. An approved prescription is required before ordering.</p>
+{% endif %}
+</section>
+
+<aside class="panel">
+<h2>Order summary</h2>
+
+{% for med,qty in items %}
+<p>{{ med.name }} × {{ qty }}
+<b class="float">₹{{ '%.2f'|format(med.price*qty) }}</b>
+</p>
+{% endfor %}
+
+<hr>
+<h2>Total: ₹{{ '%.2f'|format(total) }}</h2>
+</aside>
+</div>
+
+{% elif page == 'orders' %}
+
+<div class="page-heading">
+<p class="eyebrow">ORDER HISTORY</p>
+<h1>My orders</h1>
+</div>
+
+{% for o in orders %}
+<article class="order-card">
+<div class="order-head">
+<div>
+<b>Order #{{ o.id }}</b>
+<span>{{ o.created_at[:10] }}</span>
+</div>
+<span class="status">{{ o.status }}</span>
+</div>
+
+<p>Total: <b>₹{{ '%.2f'|format(o.total) }}</b> · Payment: {{ o.payment_method }} ({{ o.payment_status }})</p>
+
+<p>Delivery: {{ o.address }} · {{ o.phone }}</p>
+
+<ul>
+{% for item in items[o.id] %}
+<li>{{ item.name }} × {{ item.quantity }}</li>
+{% endfor %}
+</ul>
+
+<div class="tracking">
+<span class="{% if o.status in ['Placed','Confirmed','Packed','Shipped','Delivered'] %}done{% endif %}">Placed</span>
+<span class="{% if o.status in ['Confirmed','Packed','Shipped','Delivered'] %}done{% endif %}">Confirmed</span>
+<span class="{% if o.status in ['Packed','Shipped','Delivered'] %}done{% endif %}">Packed</span>
+<span class="{% if o.status in ['Shipped','Delivered'] %}done{% endif %}">Shipped</span>
+<span class="{% if o.status == 'Delivered' %}done{% endif %}">Delivered</span>
+</div>
+</article>
+
+{% else %}
+<div class="empty-state">
+<h2>No orders yet</h2>
+<a class="btn" href="{{ url_for('medicines') }}">Shop medicines</a>
+</div>
+{% endfor %}
+
+{% elif page == 'prescription' %}
+
+<div class="page-heading">
+<p class="eyebrow">PHARMACIST REVIEW</p>
+<h1>Upload prescription</h1>
+<p>Accepted formats: PDF, JPG, JPEG and PNG. Maximum file size: 8 MB.</p>
+</div>
+
+<div class="panel">
+<form method="post" enctype="multipart/form-data" class="stack-form">
+<label>Select prescription
+<input type="file" name="prescription" accept=".pdf,.png,.jpg,.jpeg" required>
+</label>
+<button class="btn">Upload for review</button>
+</form>
+</div>
+
+<h2 class="mt">Your submissions</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Submission</th>
+<th>Date</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody>
+{% for p in prescriptions %}
+<tr>
+<td>Prescription #{{ p.id }}</td>
+<td>{{ p.uploaded_at[:10] }}</td>
+<td><span class="status">{{ p.status }}</span></td>
+</tr>
+{% else %}
+<tr>
+<td colspan="3">No prescriptions uploaded.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% elif page == 'error403' %}
+
+<div class="empty-state">
+<h1>Access denied</h1>
+<p>You do not have permission to view this page.</p>
+<a class="btn" href="{{ url_for('index') }}">Go home</a>
+</div>
+
+{% elif page == 'admin_dashboard' %}
+
+<div class="page-heading">
+<p class="eyebrow">CONTROL CENTER</p>
+<h1>Admin dashboard</h1>
+</div>
+
+<div class="stats-grid">
+<div class="stat">
+<span>Medicines</span>
+<b>{{ stats.medicines }}</b>
+</div>
+
+<div class="stat">
+<span>Total orders</span>
+<b>{{ stats.orders }}</b>
+</div>
+
+<div class="stat">
+<span>Pending prescriptions</span>
+<b>{{ stats.pending_rx }}</b>
+</div>
+
+<div class="stat">
+<span>Order value</span>
+<b>₹{{ '%.2f'|format(stats.sales) }}</b>
+</div>
+</div>
+
+<div class="admin-links">
+<a class="btn" href="{{ url_for('admin_medicines') }}">Manage medicines & stock</a>
+<a class="btn btn-outline" href="{{ url_for('admin_prescriptions') }}">Review prescriptions</a>
+<a class="btn btn-outline" href="{{ url_for('admin_orders') }}">Manage orders</a>
+</div>
+
+<h2 class="mt">Recent orders</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Customer</th>
+<th>Total</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody>
+{% for o in orders %}
+<tr>
+<td>#{{ o.id }}</td>
+<td>{{ o.customer }}</td>
+<td>₹{{ '%.2f'|format(o.total) }}</td>
+<td>{{ o.status }}</td>
+</tr>
+{% else %}
+<tr>
+<td colspan="4">No orders yet.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% elif page == 'admin_medicines' %}
+
+<div class="page-heading">
+<p class="eyebrow">INVENTORY</p>
+<h1>Manage medicines</h1>
+</div>
+
+<div class="panel">
+<h2>Add medicine</h2>
+
+<form method="post" class="admin-form">
+<label>Medicine name
+<input name="name" required>
+</label>
+
+<label>Price (₹)
+<input type="number" name="price" min="0" step="0.01" required>
+</label>
+
+<label>Stock
+<input type="number" name="stock" min="0" required>
+</label>
+
+<label>Category
+<select name="category_id" required>
+{% for c in categories %}
+<option value="{{ c.id }}">{{ c.name }}</option>
+{% endfor %}
+</select>
+</label>
+
+<label class="wide">Description
+<textarea name="description" rows="2"></textarea>
+</label>
+
+<label class="check">
+<input type="checkbox" name="requires_prescription"> Prescription required
+</label>
+
+<button class="btn">Add medicine</button>
+</form>
+</div>
+
+<h2 class="mt">Current inventory</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Category</th>
+<th>Price</th>
+<th>Stock</th>
+<th>Update stock</th>
+<th>Edit medicine</th>
+<th>Delete</th>
+</tr>
+</thead>
+
+<tbody>
+{% for m in medicines %}
+<tr>
+<td>
+{{ m.name }}
+{% if m.requires_prescription %}
+<small class="rx-tag">Rx</small>
+{% endif %}
+</td>
+
+<td>{{ m.category }}</td>
+<td>₹{{ '%.2f'|format(m.price) }}</td>
+<td>{{ m.stock }}</td>
+
+<td>
+<form class="inline-form" method="post"
+action="{{ url_for('update_stock', mid=m.id) }}">
+<input type="number" min="0" name="stock"
+value="{{ m.stock }}" required>
+<button class="btn btn-small">Save</button>
+</form>
+</td>
+
+<td>
+<details>
+<summary class="btn btn-small">Edit</summary>
+
+<form method="post"
+action="{{ url_for('edit_medicine', mid=m.id) }}"
+class="admin-form">
+
+<label>Medicine name
+<input name="name" value="{{ m.name }}" required>
+</label>
+
+<label>Price (₹)
+<input type="number" name="price"
+value="{{ m.price }}" min="0" step="0.01" required>
+</label>
+
+<label>Category
+<select name="category_id" required>
+{% for c in categories %}
+<option value="{{ c.id }}"
+{% if c.id == m.category_id %}selected{% endif %}>
+{{ c.name }}
+</option>
+{% endfor %}
+</select>
+</label>
+
+<label class="wide">Description
+<textarea name="description" rows="2">{{ m.description or '' }}</textarea>
+</label>
+
+<label class="check">
+<input type="checkbox" name="requires_prescription"
+{% if m.requires_prescription %}checked{% endif %}>
+Prescription required
+</label>
+
+<button class="btn">Update medicine</button>
+</form>
+</details>
+</td>
+
+<td>
+<form method="post"
+action="{{ url_for('delete_medicine', mid=m.id) }}"
+onsubmit="return confirm('Are you sure you want to delete this medicine?');">
+
+<button class="btn btn-small" type="submit">
+Delete
+</button>
+</form>
+</td>
+
+</tr>
+{% else %}
+<tr>
+<td colspan="7">No medicines available.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% elif page == 'admin_prescriptions' %}
+
+<div class="page-heading">
+<p class="eyebrow">PHARMACY REVIEW</p>
+<h1>Prescription submissions</h1>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Customer</th>
+<th>File</th>
+<th>Date</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody>
+{% for p in prescriptions %}
+<tr>
+<td>#{{ p.id }}</td>
+<td>{{ p.customer }}<small>{{ p.email }}</small></td>
+
+<td>
+<a href="{{ url_for('admin_upload',filename=p.filename) }}" target="_blank" rel="noopener">View file</a>
+</td>
+
+<td>{{ p.uploaded_at[:10] }}</td>
+<td>{{ p.status }}</td>
+
+<td>
+{% if p.status == 'Pending' %}
+<form class="inline-form" method="post" action="{{ url_for('review_prescription',pid=p.id,action='approve') }}">
+<button class="btn btn-small">Approve</button>
+</form>
+
+<form class="inline-form" method="post" action="{{ url_for('review_prescription',pid=p.id,action='reject') }}">
+<button class="btn btn-small btn-danger">Reject</button>
+</form>
+{% endif %}
+</td>
+</tr>
+
+{% else %}
+<tr>
+<td colspan="6">No submissions.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% elif page == 'admin_orders' %}
+
+<div class="page-heading">
+<p class="eyebrow">FULFILMENT</p>
+<h1>Manage customer orders</h1>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Customer</th>
+<th>Total</th>
+<th>Payment</th>
+<th>Current status</th>
+<th>Update</th>
+</tr>
+</thead>
+
+<tbody>
+{% for o in orders %}
+<tr>
+<td>#{{ o.id }}<small>{{ o.created_at[:10] }}</small></td>
+<td>{{ o.customer }}</td>
+<td>₹{{ '%.2f'|format(o.total) }}</td>
+<td>{{ o.payment_method }}<small>{{ o.payment_status }}</small></td>
+<td>{{ o.status }}</td>
+
+<td>
+<form class="inline-form" method="post" action="{{ url_for('update_order_status',oid=o.id) }}">
+<select name="status">
+{% for s in ['Placed','Confirmed','Packed','Shipped','Delivered','Cancelled'] %}
+<option {% if o.status==s %}selected{% endif %}>{{ s }}</option>
+{% endfor %}
+</select>
+<button class="btn btn-small">Save</button>
+</form>
+</td>
+</tr>
+
+{% else %}
+<tr>
+<td colspan="6">No orders.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% else %}
+
+<div class="empty-state">
+<h1>Page not found</h1>
+<a class="btn" href="{{ url_for('index') }}">Go home</a>
+</div>
+
+{% endif %}
+
+{% endblock %}
+</main>
+
+<footer>
+<div class="container footer-inner">
+<strong>MediCare+</strong>
+<span>Online Medical Store & Pharmacy Management System</span>
+<span>Educational project demo</span>
+</div>
+</footer>
+
+</body>
+</html>

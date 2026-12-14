@@ -1,0 +1,36 @@
+{% extends "index.html" %}
+
+{% block content %}
+<section class="admin-login-card">
+    <p class="eyebrow">MEDICARE ADMINISTRATION</p>
+    <h1>Admin Login</h1>
+    <p>Sign in to manage your pharmacy.</p>
+
+    <form method="POST"
+      action="{{ url_for('admin_login') }}"
+      class="stack-form">
+
+    <label>
+        Email
+        <input type="email" name="email"
+               placeholder="Admin email" required>
+    </label>
+
+    <label>
+        Password
+        <input type="password" name="password"
+               placeholder="Enter password" required>
+    </label>
+
+    <button type="submit" class="btn">
+        Login to Admin
+    </button>
+
+</form>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}

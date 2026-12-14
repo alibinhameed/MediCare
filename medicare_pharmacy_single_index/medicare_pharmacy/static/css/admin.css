@@ -1,0 +1,22 @@
+.admin-login-card {
+    max-width: 420px;
+    margin: 55px auto;
+    padding: 30px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.admin-login-card h1 {
+    font-family: Manrope, sans-serif;
+    margin: 8px 0;
+}
+
+.admin-login-card > p {
+    color: var(--muted);
+}
+
+.admin-login-card .btn {
+    width: 100%;
+    margin-top: 10px;
+}
